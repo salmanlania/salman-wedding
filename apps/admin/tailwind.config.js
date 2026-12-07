@@ -1,0 +1,14 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  theme: {
+    extend: {
+      colors: {
+        navy: '#0F1E36',
+        gold: '#C5A059',
+        ivory: '#FDFBF7',
+      },
+    },
+  },
+  plugins: [],
+};

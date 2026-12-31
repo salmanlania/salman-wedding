@@ -21,7 +21,10 @@
           <p class="text-[11px] text-emerald-100">Personal WhatsApp • Google Drive • Safe Delay</p>
         </div>
       </div>
-      <div id="waBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-white/20 text-white">Checking...</div>
+      <div class="flex items-center gap-2">
+        <div id="waBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-white/20 text-white">Checking...</div>
+        <button id="logoutBtn" onclick="logoutWa()" class="hidden px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500 hover:bg-rose-600 text-white">Disconnect</button>
+      </div>
     </div>
 
     <!-- QR Banner -->
@@ -102,6 +105,7 @@
         qrBox.classList.add('hidden');
         document.getElementById('loadChatsBtn').disabled = false;
         document.getElementById('sendBtn').disabled = false;
+        document.getElementById('logoutBtn').classList.remove('hidden');
         if (allChats.length === 0) loadChats();
         if (statusTimer) { clearInterval(statusTimer); statusTimer = null; }
       } else {
@@ -208,6 +212,12 @@
       } else {
         msgsEl.innerHTML = '<div class="text-xs text-rose-600">' + (res.error || 'Failed') + '</div>';
       }
+    }
+
+    async function logoutWa() {
+      if (!confirm('Disconnect WhatsApp session?')) return;
+      await fetch('/api/logout', { method: 'POST' });
+      location.reload();
     }
 
     async function startSend() {

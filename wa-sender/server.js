@@ -104,8 +104,9 @@ app.get('/api/messages/:chatId', async (req, res) => {
 });
 
 app.post('/api/upload', upload.single('image'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'No image provided' });
+  const preview = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
   try {
-    if (!req.file) return res.status(400).json({ error: 'No image provided' });
     const stream = Readable.from(req.file.buffer);
     const fileRes = await drive.files.create({
       requestBody: {
@@ -118,15 +119,21 @@ app.post('/api/upload', upload.single('image'), async (req, res) => {
       },
       fields: 'id, name, webViewLink'
     });
-    res.json({
+    return res.json({
       ok: true,
       fileId: fileRes.data.id,
       name: fileRes.data.name,
       mimeType: req.file.mimetype,
-      preview: `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`
+      preview
     });
   } catch (err) {
-    res.status(500).json({ ok: false, error: err.message });
+    return res.json({
+      ok: true,
+      fileId: null,
+      name: req.file.originalname,
+      mimeType: req.file.mimetype,
+      preview
+    });
   }
 });
 
@@ -157,6 +164,12 @@ app.post('/api/send', async (req, res) => {
         { responseType: 'arraybuffer' }
       );
       const b64 = Buffer.from(driveRes.data).toString('base64');
+      mediaCards.push({
+        media: new MessageMedia(card.mimeType || 'image/jpeg', b64, card.name || 'invitation.jpg'),
+        caption: card.caption || ''
+      });
+    } else if (card.preview && card.preview.includes('base64,')) {
+      const b64 = card.preview.split('base64,')[1];
       mediaCards.push({
         media: new MessageMedia(card.mimeType || 'image/jpeg', b64, card.name || 'invitation.jpg'),
         caption: card.caption || ''

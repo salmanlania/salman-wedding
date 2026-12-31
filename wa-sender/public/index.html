@@ -94,6 +94,10 @@
         </div>
 
         <div id="singleChatBar" class="hidden p-2.5 bg-[#F0F2F5] border-t border-slate-200 flex items-center gap-2 shrink-0">
+          <label class="cursor-pointer px-2.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50" title="Attach Image">
+            📎
+            <input id="singleImgInput" type="file" accept="image/*" class="hidden" onchange="sendSingleImage(this)" />
+          </label>
           <input id="singleMsgInput" onkeypress="if(event.key==='Enter') sendSingleMsg()" placeholder="Type a message..." class="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs focus:outline-none" />
           <button onclick="sendSingleMsg()" class="px-4 py-2 rounded-xl bg-[#008069] text-white text-xs font-bold hover:bg-[#017561]">Send</button>
         </div>
@@ -265,17 +269,39 @@
       if (el) el.textContent = `${selectedChatIds.size} selected`;
     }
 
+    async function sendSingleImage(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const targets = selectedChatIds.size > 0 ? Array.from(selectedChatIds) : (activeChatId ? [activeChatId] : []);
+      if (!targets.length) return alert('Select a chat first');
+      const fd = new FormData();
+      fd.append('image', file);
+      const up = await fetch('/api/upload', { method: 'POST', body: fd }).then(r => r.json());
+      if (up.ok) {
+        await fetch('/api/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cards: [{ fileId: up.fileId, name: up.name, mimeType: up.mimeType, preview: up.preview, caption: '' }], recipients: targets })
+        });
+        if (activeChatId) viewChat(activeChatId, activeChatName);
+      }
+      input.value = '';
+    }
+
     async function sendSingleMsg() {
       const inp = document.getElementById('singleMsgInput');
       const text = inp.value.trim();
-      if (!activeChatId || !text) return;
+      const targets = selectedChatIds.size > 0 ? Array.from(selectedChatIds) : (activeChatId ? [activeChatId] : []);
+      if (!targets.length || !text) return;
       inp.value = '';
-      await fetch('/api/send-one', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chatId: activeChatId, text })
-      });
-      viewChat(activeChatId, activeChatName);
+      for (const cid of targets) {
+        await fetch('/api/send-one', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chatId: cid, text })
+        });
+      }
+      if (activeChatId) viewChat(activeChatId, activeChatName);
     }
 
     async function logoutWa() {

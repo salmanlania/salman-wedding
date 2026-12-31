@@ -154,8 +154,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 app.post('/api/send-one', async (req, res) => {
   if (waStatus !== 'ready') return res.status(400).json({ error: 'WhatsApp not connected' });
-  const { chatId, text } = req.body;
+  let { chatId, text } = req.body;
   if (!chatId || !text) return res.status(400).json({ error: 'chatId and text required' });
+  if (!chatId.includes('@')) {
+    const digits = chatId.replace(/\D/g, '');
+    const normalized = digits.startsWith('0') ? `92${digits.slice(1)}` : digits;
+    chatId = `${normalized}@c.us`;
+  }
   try {
     await client.sendMessage(chatId, text);
     res.json({ ok: true });

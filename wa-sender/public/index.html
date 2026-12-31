@@ -22,6 +22,8 @@
         </div>
       </div>
       <div class="flex items-center gap-2">
+        <button id="modeChatBtn" onclick="switchMode('chat')" class="px-3 py-1 rounded-full text-xs font-bold bg-white text-[#008069]">Chat</button>
+        <button id="modeBulkBtn" onclick="switchMode('bulk')" class="px-3 py-1 rounded-full text-xs font-bold bg-white/20 text-white">Bulk Sender</button>
         <div id="waBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-white/20 text-white">Checking...</div>
         <button id="logoutBtn" onclick="logoutWa()" class="hidden px-2.5 py-1 rounded-full text-xs font-bold bg-rose-500 hover:bg-rose-600 text-white">Disconnect</button>
       </div>
@@ -66,8 +68,8 @@
 
       <!-- Right Pane: Chat Composer & Send Status -->
       <div class="md:col-span-7 flex flex-col min-h-0 bg-[#EFEAE2]">
-        <div class="p-3 bg-[#F0F2F5] border-b border-slate-200 flex items-center justify-between shrink-0">
-          <span class="text-xs font-bold text-slate-700">Invitation Composer</span>
+        <div id="bulkHeader" class="hidden p-3 bg-[#F0F2F5] border-b border-slate-200 flex items-center justify-between shrink-0">
+          <span class="text-xs font-bold text-slate-700">Bulk Invitation Composer</span>
           <div class="flex items-center gap-2">
             <button type="button" onclick="cards.push({ fileId: null, preview: null, caption: '' }); renderCards();" class="px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-50">+ Add Text</button>
             <label id="uploadLabel" class="cursor-pointer px-3 py-1.5 rounded-lg bg-[#008069] text-white text-xs font-bold hover:bg-[#017561]">
@@ -78,14 +80,16 @@
         </div>
 
         <div class="flex-1 overflow-y-auto p-4 space-y-3">
-          <div id="chatHistoryBox" class="hidden space-y-2 pb-3 border-b border-slate-300/60">
+          <div id="chatHistoryBox" class="hidden space-y-2 pb-3">
             <div id="chatHistoryTitle" class="text-xs font-bold text-[#008069] bg-white/80 px-3 py-1 rounded-lg w-fit"></div>
-            <div id="chatHistoryMsgs" class="space-y-1.5 max-h-52 overflow-y-auto"></div>
+            <div id="chatHistoryMsgs" class="space-y-1.5"></div>
           </div>
-          <div id="cardsList" class="space-y-3 text-xs text-slate-500 text-center py-8">No invitation messages added yet.</div>
-          <div id="progressBox" class="hidden bg-white rounded-xl p-3 border border-slate-200 text-xs space-y-2 shadow-sm">
-            <div id="progressText" class="font-bold text-[#008069]"></div>
-            <div id="progressLogs" class="max-h-36 overflow-y-auto space-y-1 text-slate-600"></div>
+          <div id="bulkSection" class="hidden space-y-3">
+            <div id="cardsList" class="space-y-3 text-xs text-slate-500 text-center py-8">No invitation messages added yet.</div>
+            <div id="progressBox" class="hidden bg-white rounded-xl p-3 border border-slate-200 text-xs space-y-2 shadow-sm">
+              <div id="progressText" class="font-bold text-[#008069]"></div>
+              <div id="progressLogs" class="max-h-36 overflow-y-auto space-y-1 text-slate-600"></div>
+            </div>
           </div>
         </div>
 
@@ -93,7 +97,7 @@
           <input id="singleMsgInput" onkeypress="if(event.key==='Enter') sendSingleMsg()" placeholder="Type a message..." class="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs focus:outline-none" />
           <button onclick="sendSingleMsg()" class="px-4 py-2 rounded-xl bg-[#008069] text-white text-xs font-bold hover:bg-[#017561]">Send</button>
         </div>
-        <div class="p-3 bg-[#F0F2F5] border-t border-slate-200 shrink-0">
+        <div id="bulkFooter" class="hidden p-3 bg-[#F0F2F5] border-t border-slate-200 shrink-0">
           <button id="sendBtn" disabled onclick="startSend()" class="w-full py-2.5 rounded-xl bg-[#008069] hover:bg-[#017561] text-white font-bold text-sm shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
             Send Invitations (6-10s Safe Delay)
           </button>
@@ -110,6 +114,17 @@
     let chatFilter = 'all';
     let activeChatId = null;
     let activeChatName = '';
+
+    function switchMode(mode) {
+      const isBulk = mode === 'bulk';
+      document.getElementById('bulkHeader').classList.toggle('hidden', !isBulk);
+      document.getElementById('bulkSection').classList.toggle('hidden', !isBulk);
+      document.getElementById('bulkFooter').classList.toggle('hidden', !isBulk);
+      document.getElementById('chatHistoryBox').classList.toggle('hidden', isBulk || !activeChatId);
+      document.getElementById('singleChatBar').classList.toggle('hidden', isBulk || !activeChatId);
+      document.getElementById('modeChatBtn').className = !isBulk ? 'px-3 py-1 rounded-full text-xs font-bold bg-white text-[#008069]' : 'px-3 py-1 rounded-full text-xs font-bold bg-white/20 text-white';
+      document.getElementById('modeBulkBtn').className = isBulk ? 'px-3 py-1 rounded-full text-xs font-bold bg-white text-[#008069]' : 'px-3 py-1 rounded-full text-xs font-bold bg-white/20 text-white';
+    }
 
     function setChatFilter(f) {
       chatFilter = f;

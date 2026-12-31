@@ -86,6 +86,23 @@ app.get('/api/chats', async (req, res) => {
   return res.json({ loading: true, chats: [] });
 });
 
+app.get('/api/messages/:chatId', async (req, res) => {
+  if (waStatus !== 'ready') return res.status(400).json({ error: 'WhatsApp not connected' });
+  try {
+    const chat = await client.getChatById(req.params.chatId);
+    const msgs = await chat.fetchMessages({ limit: 30 });
+    res.json({
+      messages: msgs.map((m) => ({
+        fromMe: m.fromMe,
+        body: m.body || (m.hasMedia ? '[Media]' : ''),
+        timestamp: m.timestamp
+      }))
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.post('/api/upload', upload.single('image'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'No image provided' });

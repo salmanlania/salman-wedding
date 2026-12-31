@@ -91,13 +91,22 @@ app.get('/api/messages/:chatId', async (req, res) => {
   try {
     const chat = await client.getChatById(req.params.chatId);
     const msgs = await chat.fetchMessages({ limit: 30 });
-    res.json({
-      messages: msgs.map((m) => ({
+    const out = await Promise.all(msgs.map(async (m) => {
+      let media = null;
+      if (m.hasMedia && m.type === 'image') {
+        try {
+          const dl = await m.downloadMedia();
+          if (dl?.data) media = `data:${dl.mimetype};base64,${dl.data}`;
+        } catch (_) {}
+      }
+      return {
         fromMe: m.fromMe,
-        body: m.body || (m.hasMedia ? '[Media]' : ''),
+        body: m.body || (m.hasMedia && !media ? '[Media]' : ''),
+        media,
         timestamp: m.timestamp
-      }))
-    });
+      };
+    }));
+    res.json({ messages: out });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

@@ -113,8 +113,12 @@
 
     async function loadChats() {
       const el = document.getElementById('chatsList');
-      el.innerHTML = '<div class="text-amber-700 font-semibold py-2">Loading contacts & groups (may take 15-30s on first load)...</div>';
+      el.innerHTML = '<div class="text-amber-700 font-semibold py-2">Loading contacts & groups in background...</div>';
       const res = await fetch('/api/chats').then(r => r.json());
+      if (res.loading) {
+        setTimeout(loadChats, 3000);
+        return;
+      }
       if (res.chats) { allChats = res.chats; renderChats(); }
       else { el.innerHTML = res.error || 'Connect WhatsApp first'; }
     }

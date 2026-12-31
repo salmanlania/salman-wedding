@@ -27,6 +27,8 @@ const DRIVE_FOLDER_ID = process.env.GOOGLE_DRIVE_FOLDER_ID;
 let waStatus = 'initializing';
 let qrDataUrl = null;
 let waUser = null;
+let cachedChats = null;
+let chatsLoading = false;
 let sendProgress = { running: false, total: 0, sent: 0, failed: 0, logs: [] };
 
 const client = new Client({
@@ -69,17 +71,19 @@ app.post('/api/logout', async (req, res) => {
 
 app.get('/api/chats', async (req, res) => {
   if (waStatus !== 'ready') return res.status(400).json({ error: 'WhatsApp not connected' });
-  try {
-    const chats = await client.getChats();
-    const list = chats.map((c) => ({
-      id: c.id._serialized,
-      name: c.name || c.id.user,
-      isGroup: c.isGroup
-    }));
-    res.json({ chats: list });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
+  if (cachedChats) return res.json({ chats: cachedChats });
+  if (!chatsLoading) {
+    chatsLoading = true;
+    client.getChats().then((chats) => {
+      cachedChats = chats.map((c) => ({
+        id: c.id._serialized,
+        name: c.name || c.id.user,
+        isGroup: c.isGroup
+      }));
+      chatsLoading = false;
+    }).catch(() => { chatsLoading = false; });
   }
+  return res.json({ loading: true, chats: [] });
 });
 
 app.post('/api/upload', upload.single('image'), async (req, res) => {

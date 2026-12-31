@@ -286,7 +286,9 @@
     async function sendSingleImage(input) {
       const file = input.files[0];
       if (!file) return;
-      const targets = selectedChatIds.size > 0 ? Array.from(selectedChatIds) : (activeChatId ? [activeChatId] : []);
+      const extra = document.getElementById('manualNumbers').value.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+      const targets = [...Array.from(selectedChatIds), ...extra];
+      if (targets.length === 0 && activeChatId) targets.push(activeChatId);
       if (!targets.length) return alert('Select a chat first');
       const fd = new FormData();
       fd.append('image', file);
@@ -305,7 +307,9 @@
     async function sendSingleMsg() {
       const inp = document.getElementById('singleMsgInput');
       const text = inp.value.trim();
-      const targets = selectedChatIds.size > 0 ? Array.from(selectedChatIds) : (activeChatId ? [activeChatId] : []);
+      const extra = document.getElementById('manualNumbers').value.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+      const targets = [...Array.from(selectedChatIds), ...extra];
+      if (targets.length === 0 && activeChatId) targets.push(activeChatId);
       if (!targets.length || !text) return;
       inp.value = '';
       for (const cid of targets) {

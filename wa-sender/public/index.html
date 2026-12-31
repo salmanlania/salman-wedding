@@ -11,7 +11,7 @@
   </style>
 </head>
 <body class="text-slate-800 min-h-screen p-2 sm:p-4">
-  <div class="max-w-6xl mx-auto bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-200 flex flex-col h-[calc(100vh-1rem)] sm:h-[calc(100vh-2rem)]">
+  <div class="max-w-6xl mx-auto bg-white rounded-2xl shadow-lg overflow-hidden border border-slate-200 flex flex-col min-h-screen md:min-h-0 md:h-[calc(100vh-2rem)]">
     <!-- Top WhatsApp-style Header -->
     <div class="bg-[#008069] text-white px-4 py-3 flex items-center justify-between shrink-0">
       <div class="flex items-center gap-3">
@@ -39,8 +39,16 @@
       <div class="md:col-span-5 border-r border-slate-200 flex flex-col min-h-0 bg-white">
         <div class="p-3 border-b border-slate-100 space-y-2 bg-[#F0F2F5]">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">Contacts & Groups</span>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">Contacts & Groups</span>
+              <span id="selectedCountBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">0 selected</span>
+            </div>
             <button id="loadChatsBtn" disabled onclick="loadChats()" class="px-3 py-1 rounded-lg bg-[#008069] text-white text-xs font-bold hover:bg-[#017561] disabled:opacity-50 disabled:cursor-not-allowed">Load Chats</button>
+          </div>
+          <div class="flex gap-1 text-[10px] font-bold">
+            <button onclick="setChatFilter('all')" id="tabAll" class="px-2 py-1 rounded bg-[#008069] text-white">All</button>
+            <button onclick="setChatFilter('groups')" id="tabGroups" class="px-2 py-1 rounded bg-white text-slate-600">Groups</button>
+            <button onclick="setChatFilter('contacts')" id="tabContacts" class="px-2 py-1 rounded bg-white text-slate-600">Contacts</button>
           </div>
           <div class="relative">
             <input id="chatSearch" oninput="renderChats()" placeholder="Search or start new chat..." class="w-full px-3 py-1.5 pr-7 rounded-lg bg-white border border-slate-200 text-xs focus:outline-none focus:border-[#008069]" />
@@ -81,6 +89,10 @@
           </div>
         </div>
 
+        <div id="singleChatBar" class="hidden p-2.5 bg-[#F0F2F5] border-t border-slate-200 flex items-center gap-2 shrink-0">
+          <input id="singleMsgInput" onkeypress="if(event.key==='Enter') sendSingleMsg()" placeholder="Type a message..." class="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs focus:outline-none" />
+          <button onclick="sendSingleMsg()" class="px-4 py-2 rounded-xl bg-[#008069] text-white text-xs font-bold hover:bg-[#017561]">Send</button>
+        </div>
         <div class="p-3 bg-[#F0F2F5] border-t border-slate-200 shrink-0">
           <button id="sendBtn" disabled onclick="startSend()" class="w-full py-2.5 rounded-xl bg-[#008069] hover:bg-[#017561] text-white font-bold text-sm shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
             Send Invitations (6-10s Safe Delay)
@@ -95,6 +107,18 @@
     let allChats = [];
     let selectedChatIds = new Set();
     let statusTimer = null;
+    let chatFilter = 'all';
+    let activeChatId = null;
+    let activeChatName = '';
+
+    function setChatFilter(f) {
+      chatFilter = f;
+      ['all', 'groups', 'contacts'].forEach(k => {
+        const b = document.getElementById('tab' + k.charAt(0).toUpperCase() + k.slice(1));
+        if (b) b.className = k === f ? 'px-2 py-1 rounded bg-[#008069] text-white' : 'px-2 py-1 rounded bg-white text-slate-600';
+      });
+      renderChats();
+    }
 
     async function pollStatus() {
       const res = await fetch('/api/status').then(r => r.json());
@@ -180,10 +204,14 @@
 
     function renderChats() {
       const q = document.getElementById('chatSearch').value.toLowerCase();
-      const filtered = allChats.filter(c => c.name.toLowerCase().includes(q));
+      const filtered = allChats.filter(c => {
+        if (chatFilter === 'groups' && !c.isGroup) return false;
+        if (chatFilter === 'contacts' && c.isGroup) return false;
+        return c.name.toLowerCase().includes(q);
+      });
       document.getElementById('chatsList').innerHTML = filtered.map(c => `
         <label class="flex items-center gap-2.5 p-2.5 hover:bg-[#F5F6F6] cursor-pointer">
-          <input type="checkbox" class="accent-[#008069]" ${selectedChatIds.has(c.id) ? 'checked' : ''} onchange="this.checked ? selectedChatIds.add('${c.id}') : selectedChatIds.delete('${c.id}')" />
+          <input type="checkbox" class="accent-[#008069]" ${selectedChatIds.has(c.id) ? 'checked' : ''} onchange="this.checked ? selectedChatIds.add('${c.id}') : selectedChatIds.delete('${c.id}'); updateSelectedCount();" />
           <div class="w-8 h-8 rounded-full bg-[#DFE5E7] text-slate-600 font-bold flex items-center justify-center shrink-0">${(c.name || '?').charAt(0).toUpperCase()}</div>
           <div class="min-w-0 flex-1" onclick="event.preventDefault(); viewChat('${c.id}', '${(c.name || '').replace(/'/g, "\\'")}')">
             <div class="font-semibold text-slate-800 truncate">${c.name}</div>
@@ -194,6 +222,9 @@
     }
 
     async function viewChat(chatId, name) {
+      activeChatId = chatId;
+      activeChatName = name;
+      document.getElementById('singleChatBar').classList.remove('hidden');
       const box = document.getElementById('chatHistoryBox');
       const title = document.getElementById('chatHistoryTitle');
       const msgsEl = document.getElementById('chatHistoryMsgs');
@@ -214,15 +245,33 @@
       }
     }
 
+    function updateSelectedCount() {
+      const el = document.getElementById('selectedCountBadge');
+      if (el) el.textContent = `${selectedChatIds.size} selected`;
+    }
+
+    async function sendSingleMsg() {
+      const inp = document.getElementById('singleMsgInput');
+      const text = inp.value.trim();
+      if (!activeChatId || !text) return;
+      inp.value = '';
+      await fetch('/api/send-one', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chatId: activeChatId, text })
+      });
+      viewChat(activeChatId, activeChatName);
+    }
+
     async function logoutWa() {
-      if (!confirm('Disconnect WhatsApp session?')) return;
-      await fetch('/api/logout', { method: 'POST' });
+      await fetch('/api/logout', { method: 'POST' }).catch(() => {});
       location.reload();
     }
 
     async function startSend() {
       const extra = document.getElementById('manualNumbers').value.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
       const recipients = [...Array.from(selectedChatIds), ...extra];
+      if (recipients.length === 0 && activeChatId) recipients.push(activeChatId);
       if (!cards.length || !recipients.length) return alert('Add at least 1 message/image and select/enter recipients.');
       const sendBtn = document.getElementById('sendBtn');
       sendBtn.disabled = true;

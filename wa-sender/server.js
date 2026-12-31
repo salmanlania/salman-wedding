@@ -143,6 +143,18 @@ app.get('/api/progress', (req, res) => {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+app.post('/api/send-one', async (req, res) => {
+  if (waStatus !== 'ready') return res.status(400).json({ error: 'WhatsApp not connected' });
+  const { chatId, text } = req.body;
+  if (!chatId || !text) return res.status(400).json({ error: 'chatId and text required' });
+  try {
+    await client.sendMessage(chatId, text);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
 app.post('/api/send', async (req, res) => {
   if (waStatus !== 'ready') return res.status(400).json({ error: 'WhatsApp not connected' });
   if (sendProgress.running) return res.status(400).json({ error: 'Already sending' });
